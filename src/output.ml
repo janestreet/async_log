@@ -11,13 +11,11 @@ module Message = struct
   ;;
 
   let write_sexp t ~hum wr =
-    Writer.write_sexp ~hum wr (Message.Stable.V2.sexp_of_t (Message.Stable.V2.of_v3 t));
+    Writer.write_sexp ~hum wr (Message.Stable.V3.sexp_of_t t);
     Writer.newline wr
   ;;
 
-  let write_bin_prot t wr =
-    Writer.write_bin_prot wr Message.Stable.V2.bin_writer_t (Message.Stable.V2.of_v3 t)
-  ;;
+  let write_bin_prot t wr = Writer.write_bin_prot wr Message.Stable.V3.bin_writer_t t
 end
 
 include Async_log_kernel.Output

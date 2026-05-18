@@ -191,6 +191,13 @@ val info
   -> ('a, unit, string, unit) format4
   -> 'a
 
+val warn
+  :  ?time:Time_float.t
+  -> ?tags:(string * string) list
+  -> t
+  -> ('a, unit, string, unit) format4
+  -> 'a
+
 val error
   :  ?time:Time_float.t
   -> ?tags:(string * string) list
@@ -212,6 +219,7 @@ val printf
 
 val raw_s : ?time:Time_float.t -> ?tags:(string * string) list -> t -> Sexp.t -> unit
 val info_s : ?time:Time_float.t -> ?tags:(string * string) list -> t -> Sexp.t -> unit
+val warn_s : ?time:Time_float.t -> ?tags:(string * string) list -> t -> Sexp.t -> unit
 val error_s : ?time:Time_float.t -> ?tags:(string * string) list -> t -> Sexp.t -> unit
 val debug_s : ?time:Time_float.t -> ?tags:(string * string) list -> t -> Sexp.t -> unit
 
@@ -253,7 +261,7 @@ val message_event : t -> Message_event.t -> unit
     [on_subsequent_errors] is passed to the internal monitor as [rest] argument. As usual,
     the logging happens only if [level] exceeds the minimum level of [t]. *)
 val surround_s
-  :  on_subsequent_errors:[ `Call of exn -> unit | `Log | `Raise ]
+  :  ?on_subsequent_errors:[ `Call of exn -> unit | `Log | `Raise ]
   -> ?level:Level.t
   -> ?time:Time_float.t
   -> ?tags:(string * string) list
@@ -263,7 +271,7 @@ val surround_s
   -> 'a Deferred.t
 
 val surroundf
-  :  on_subsequent_errors:[ `Call of exn -> unit | `Log | `Raise ]
+  :  ?on_subsequent_errors:[ `Call of exn -> unit | `Log | `Raise ]
   -> ?level:Level.t
   -> ?time:Time_float.t
   -> ?tags:(string * string) list

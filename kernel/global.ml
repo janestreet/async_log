@@ -50,6 +50,7 @@ module Make () = struct
   let would_log level = Log.would_log (Lazy.force log) level
   let raw ?time ?tags k = Log.raw ?time ?tags (Lazy.force log) k
   let info ?time ?tags k = Log.info ?time ?tags (Lazy.force log) k
+  let warn ?time ?tags k = Log.warn ?time ?tags (Lazy.force log) k
   let error ?time ?tags k = Log.error ?time ?tags (Lazy.force log) k
 
   module For_async_shutdown = struct
@@ -81,6 +82,10 @@ module Make () = struct
 
   let info_s ?time ?tags the_sexp =
     Log.sexp ~level:`Info ?time ?tags (Lazy.force log) the_sexp
+  ;;
+
+  let warn_s ?time ?tags the_sexp =
+    Log.sexp ~level:`Warn ?time ?tags (Lazy.force log) the_sexp
   ;;
 
   let error_s ?time ?tags the_sexp =

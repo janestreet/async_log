@@ -119,9 +119,7 @@ open! Async_kernel
 open! Import
 
 module T1 = struct
-  type 'time t = 'time Stable.T1.V3.t
-
-  let sexp_of_t a t = Stable.T1.V2.of_v3 t |> Stable.T1.V2.sexp_of_t a
+  type 'time t = 'time Stable.T1.V3.t [@@deriving sexp_of]
 end
 
 type t = Time_float.t T1.t
