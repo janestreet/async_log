@@ -41,7 +41,7 @@ module Stable : sig
     end
 
     module V2 : sig
-      type 'time t [@@deriving bin_io, sexp]
+      type 'time t [@@deriving bin_io, sexp, stable_witness]
 
       val to_v3 : 'time t -> 'time V3.t
       val of_v3 : 'time V3.t -> 'time t

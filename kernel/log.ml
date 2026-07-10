@@ -52,8 +52,8 @@ let push_message t msg ~level ~time ~tags =
     ~legacy_tags:tags
 ;;
 
-let sexp ?level ?time ?tags t sexp =
-  if would_log t level then push_message t (`Sexp sexp) ~level ~time ~tags
+let sexp ?level ?time ?tags t the_sexp =
+  if would_log t level then push_message t (`Sexp the_sexp) ~level ~time ~tags
 ;;
 
 let string ?level ?time ?tags t s =
@@ -63,6 +63,13 @@ let string ?level ?time ?tags t s =
 let structured_message ?level ?time ?tags t data source =
   if would_log t level
   then push_message_event t data source ~level ~time ~legacy_tags:tags
+;;
+
+let enqueue_structured_message ?level ?time ?tags t data source =
+  if would_log t level
+  then (
+    let tags = Option.value tags ~default:[] in
+    enqueue_message_request t data source ~level ~time ~legacy_tags:tags)
 ;;
 
 let printf ?level ?time ?tags t fmt =

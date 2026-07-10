@@ -445,14 +445,16 @@ let writer = Log_writer.create
 
 let stdout =
   let make =
-    Memo.general (fun format -> Log_writer.create format (Lazy.force Writer.stdout))
+    Memo.general ~hashable:Hashtbl.Hashable.poly (fun format ->
+      Log_writer.create format (Lazy.force Writer.stdout))
   in
   fun ?(format = `Text) () -> make format
 ;;
 
 let stderr =
   let make =
-    Memo.general (fun format -> Log_writer.create format (Lazy.force Writer.stderr))
+    Memo.general ~hashable:Hashtbl.Hashable.poly (fun format ->
+      Log_writer.create format (Lazy.force Writer.stderr))
   in
   fun ?(format = `Text) () -> make format
 ;;
