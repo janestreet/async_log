@@ -15,6 +15,7 @@ module Async_state = struct
     ; output : Mutable_outputs.t
     ; mutable time_source : Synchronous_time_source.t
     ; transforms : (Message_event.t -> Message_event.t option) Doubly_linked.t
+    ; extra_tags_key : (string * string) list Univ_map.Key.t
     ; control_events : (Control_event.t @ local -> unit) Bus.Read_write.t
     }
 end
@@ -62,7 +63,7 @@ let flush_and_close t =
   let state = state t in
   if not (is_closed t)
   then (
-    let finished = flushed t in
+    let finished = Mutable_outputs.flush_and_stop_watching state.output in
     Atomic.set t.is_closed true;
     upon finished (fun () -> Bus.close state.control_events);
     finished)
@@ -109,7 +110,18 @@ let create ~level ~default_outputs ~named_outputs ~on_error ~time_source ~transf
       ()
   in
   let transforms = Doubly_linked.of_list transforms in
-  let state = { Async_state.on_error; output; time_source; transforms; control_events } in
+  let extra_tags_key =
+    Univ_map.Key.create ~name:"Async_log.Log.with_tags" [%sexp_of: (string * string) list]
+  in
+  let state =
+    { Async_state.on_error
+    ; output
+    ; time_source
+    ; transforms
+    ; extra_tags_key
+    ; control_events
+    }
+  in
   let has_output_or_transform =
     (not (Mutable_outputs.is_empty output)) || not (Doubly_linked.is_empty transforms)
   in
@@ -179,15 +191,40 @@ module Transform = struct
   ;;
 end
 
+let current_tags_from_key extra_tags_key =
+  Async_kernel_scheduler.find_local extra_tags_key |> Option.value ~default:[]
+;;
+
+let with_tags t ~add ~remove ~f =
+  let state = state t in
+  let current_tags = current_tags_from_key state.extra_tags_key in
+  let tags =
+    match remove with
+    | [] -> List.rev_append add current_tags
+    | remove ->
+      let remove = String.Set.of_list remove in
+      current_tags
+      |> List.filter ~f:(fun (tag_name, (_ : string)) -> not (Set.mem remove tag_name))
+      |> List.rev_append add
+  in
+  Async_kernel_scheduler.with_local state.extra_tags_key (Some tags) ~f
+;;
+
 let clear_transforms t =
   Doubly_linked.clear (state t).transforms;
   update_has_output_or_transform t
 ;;
 
+let apply_dynamic_tags (state : Async_state.t) msg =
+  match current_tags_from_key state.extra_tags_key with
+  | [] -> msg
+  | tags -> Message_event.add_tags msg ~tags
+;;
+
 let transform_message (state : Async_state.t) msg =
   Doubly_linked.fold_until
     state.transforms
-    ~init:msg
+    ~init:(apply_dynamic_tags state msg)
     ~f:(fun msg transform ->
       match transform msg with
       | Some msg -> Continue msg
@@ -196,35 +233,6 @@ let transform_message (state : Async_state.t) msg =
 ;;
 
 let transform t msg = transform_message (state t) msg
-
-let get_transform t =
-  (* This doesn’t use [transform] function above as [transforms] is mutable and this takes
-     a snapshot of it *)
-  match Doubly_linked.to_list (state t).transforms with
-  | [] -> None
-  | [ f ] -> Some f
-  | fs ->
-    Some
-      (fun msg ->
-        let rec loop fs msg =
-          match fs with
-          | [] -> Some msg
-          | f :: fs ->
-            (match f msg with
-             | None -> None
-             | Some msg -> loop fs msg)
-        in
-        loop fs msg)
-;;
-
-let set_transform t f =
-  clear_transforms t;
-  match f with
-  | None -> ()
-  | Some f ->
-    let (_ : Transform.t) = Transform.add t f `Before in
-    ()
-;;
 
 let copy t =
   create

@@ -29,6 +29,7 @@ val level : t -> Level.t option
 val time : t -> Time_float.t
 val add_tags : t -> tags:(string * string) list -> t
 val map_legacy_tags : t -> f:(string * string -> string * string) -> t
+val map_raw_message : t -> f:(Message_data.t -> Message_data.t) -> t
 
 (** Convert any structured messages to a string and map. The structured format is not
     recovered afterwards. This is mainly used for convenience in testing outputs. *)

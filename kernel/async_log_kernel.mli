@@ -66,7 +66,7 @@ module Output : sig
       different places and they need to have different messages.
 
       If you have one output (or multiple outputs all using the same messages), it is
-      better to set the [Log.t]'s transform directly with [set_transform], which is
+      better to set the [Log.t]'s transform directly with [Log.Transform], which is
       equivalent and more efficient. *)
   val transform_message : t -> f:(Message_event.t -> Message_event.t) -> t
 

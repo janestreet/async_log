@@ -54,29 +54,14 @@ module Transform : sig
       If the function raises, the exception will be raised immediately to the monitor that
       the [[%log.t]] statement is in, and the message will not be logged.
 
-      [append t f; prepend t g] will cause a message to first have [g] applied to it, then
-      [f]. *)
+      [append t f; append t g] will cause a message to first have [f] applied to it, then
+      [g]. *)
   val append : log -> (Message_event.t -> Message_event.t) -> unit
-
-  (** Adds a transform to the start of the list of transforms applied to messages sent
-      through the log.
-
-      If the function raises, the exception will be raised immediately to the monitor that
-      the [[%log.t]] statement is in, and the message will not be logged.
-
-      [append t f; prepend t g] will cause a message to first have [g] applied to it, then
-      [f]. *)
-  val prepend : log -> (Message_event.t -> Message_event.t) -> unit
 
   (** Like {!append} except that a {!t} is returned which one can call {!remove_exn} with.
       The function passed here may also return None to prevent messages from making it to
       outputs or later transforms. *)
   val append' : log -> (Message_event.t -> Message_event.t option) -> t
-
-  (** Like {!prepend} except that a {!t} is returned which one can call {!remove_exn}
-      with. The function passed here may also return None to prevent messages from making
-      it to outputs or later transforms. *)
-  val prepend' : log -> (Message_event.t -> Message_event.t option) -> t
 
   (** [remove_exn] can be later used to remove a transform previously added to a log. This
       must be called with the same (i.e. [phys_equal]) [Log.t] as the one the transform
@@ -87,30 +72,17 @@ end
 val has_transform : t -> bool
 val clear_transforms : t -> unit
 
-val set_transform : t -> (Message_event.t -> Message_event.t option) option -> unit
-[@@deprecated "[since 2024-10] Use [Log.Transform.add] instead"]
+(** Tag every future message from this [Log.t] with a list of fixed tags.
 
-val get_transform : t -> (Message_event.t -> Message_event.t option) option
-[@@deprecated
-  "[since 2024-10] Getting the transform is not supported but transforms may cleared \
-   with [Log.clear_transforms] or added to with [Log.Transform.add]"]
-
-(** One common transformation on message events is tagging every remaining message with a
-    list of fixed tags.
-
-    [add_tags t ~tags] is shorthand for
-    [Transform.prepend t (Message_event.add_tags ~tags)]. ([prepend] in this case means
-    these tags are added before any other transformation is applied, which we believe is
-    more often wanted, e.g. if a later transform flattens the message and tags into a
-    single rendered string.)
+    Tags are added before any other transformation is applied.
 
     This is not idempotent - if you add the same tags twice, they'll be included twice in
     the resultant message. *)
 val add_tags : t -> tags:(string * string) list -> unit
 
-(** Like {!add_tags} except that a {!Transform.t} is returned which one can call
-    {!Transform.remove_exn} with. *)
-val add_tags' : t -> tags:(string * string) list -> Transform.t
+(** [with_tags ?remove t tags ~f] adds [tags] and un-adds [remove] to all log statements
+    for this [t], within [f] and its associated async execution-context. *)
+val with_tags : ?remove:string list -> t -> (string * string) list -> f:(unit -> 'a) -> 'a
 
 (** If [`Raise] is given, then background errors raised by logging will be raised to the
     monitor that was in scope when [create] was called. Errors can be redirected anywhere
@@ -119,7 +91,10 @@ val get_on_error : t -> [ `Raise | `Call of Error.t -> unit ]
 
 val set_on_error : t -> [ `Raise | `Call of Error.t -> unit ] -> unit
 
-(** Any call that writes to a log after [close] is called will raise. *)
+(** Any call that writes to a log after [close] is called will raise.
+
+    Once the final flush completes, [t] stops watching its outputs for background errors,
+    so [on_error] is no longer called for errors on outputs shared with other logs. *)
 val close : t -> unit Deferred.t
 
 (** Returns true if [close] has been called. *)
@@ -134,7 +109,7 @@ val is_closed : t -> bool
 val flushed : t -> unit Deferred.t
 
 (** Creates a new log. See [set_level], [set_on_error], [set_output], [set_time_source],
-    and [set_transform] for more. *)
+    and [Transform] for more. *)
 val create
   :  level:Level.t
   -> output:Output.t list
@@ -169,7 +144,7 @@ end
     If you subscribe to this bus and your callback raises, the error will be ignored. It
     is recommended that you subscribe with [Bus.Subscribe] so that you may pass
     [~on_callback_raise] there. *)
-val control_events : t -> (local_ Control_event.t -> unit) Bus.Read_only.t
+val control_events : t -> (Control_event.t @ local -> unit) Bus.Read_only.t
 
 (** Printf-like logging for messages at each log level or raw (no level) messages. Raw
     messages still include a timestamp. *)

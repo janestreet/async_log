@@ -224,20 +224,16 @@ module Transform = struct
   include Transform
 
   let append' t f = Transform.add t f `After
-  let prepend' t f = Transform.add t f `Before
   let append t f = ignore (Transform.add t (fun msg -> Some (f msg)) `After : Transform.t)
-
-  let prepend t f =
-    ignore (Transform.add t (fun msg -> Some (f msg)) `Before : Transform.t)
-  ;;
 end
 
-let add_tags t ~tags = Transform.prepend t (Message_event.add_tags ~tags)
-
-let add_tags' t ~tags =
-  Transform.prepend' t (fun message_event ->
-    Some (Message_event.add_tags message_event ~tags))
+let add_tags t ~tags =
+  ignore
+    (Transform.add t (fun m -> Some (Message_event.add_tags m ~tags)) `Before
+     : Transform.t)
 ;;
+
+let with_tags ?(remove = []) t add ~f = with_tags t ~add ~remove ~f
 
 let copy ?level ?on_error ?output ?extra_tags t =
   let t = copy t in

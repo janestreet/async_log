@@ -60,6 +60,7 @@ let add_tags t ~tags = { t with legacy_tags = List.rev_append tags t.legacy_tags
 let map_legacy_tags t ~f = { t with legacy_tags = List.map t.legacy_tags ~f }
 let legacy_tags t = t.legacy_tags
 let map_time t ~f = { t with time = f t.time }
+let map_raw_message t ~f = { t with raw_message = f t.raw_message }
 
 let to_serialized_message_lossy
   { raw_message

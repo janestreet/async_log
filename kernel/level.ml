@@ -85,10 +85,10 @@ open! Import
 include T
 
 let arg =
-  Command.Arg_type.enumerated
+  (Command.Arg_type.enumerated [@mode portable])
     ~list_values_in_help:true
     ~case_sensitive:false
-    (module T : Command.Enumerable_stringable with type t = t)
+    (module T)
 ;;
 
 (* Ordering of log levels in terms of verbosity. *)

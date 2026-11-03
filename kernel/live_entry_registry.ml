@@ -37,11 +37,11 @@ module Make (M : S) = struct
        hook only flushes it. We wrap the flush_and_close in [add_pending] to make sure a
        shutdown in the middle of finalization doesn't abruptly stop the flush.
 
-       We could maybe change the [at_shutdown] call to also [flush_and_close], but didn't
-       since closing also sets the outputs to none (which then causes the outputs to be
-       closed if they're finalized) and we think it may cause future writes--in
-       particular, potential writes in later shutdown hooks--to raise. Since [flush] was
-       the historical value there, we thought it was safer to keep it as-is. *)
+       We could change the shutdown hook to also [flush_and_close], but didn't, since
+       writes to a closed log raise and later shutdown handlers may still log. (Closing
+       doesn't drop the log's outputs; see the CR-someday in [Raw_log.flush_and_close].)
+       Since [flush] was the historical value there, we thought it was safer to keep it
+       as-is. *)
     Gc.add_finalizer_exn entry (add_pending ~action:M.flush_and_close)
   ;;
 end

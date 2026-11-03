@@ -13,6 +13,12 @@ val create
 val is_empty : t -> bool
 val write : t -> Message_event.t -> unit
 val flushed : t -> unit Deferred.t
+
+(** Flushes all outputs like [flushed], then cancels [t]'s watches for their background
+    errors, so that [on_background_output_error] is no longer called or retained. Errors
+    that occur before the flush completes are still reported. *)
+val flush_and_stop_watching : t -> unit Deferred.t
+
 val current_default_outputs : t -> Output.t list
 val update_default_outputs : t -> Output.t list -> unit
 val current_named_outputs : t -> Output.t Output_name.Map.t

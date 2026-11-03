@@ -33,7 +33,7 @@ type t =
 
 include Stringable with type t := t
 
-val arg : t Command.Spec.Arg_type.t @@ nonportable
+val arg : t Command.Spec.Arg_type.t
 val as_or_more_verbose_than : log_level:t -> msg_level:t option -> bool
 
 module Stable : sig
@@ -42,7 +42,8 @@ module Stable : sig
   end
 
   module V1 : sig
-    type nonrec t [@@deriving bin_io, compare ~localize, sexp, stable_witness]
+    type nonrec t : immutable_data
+    [@@deriving bin_io, compare ~localize, sexp, stable_witness]
 
     val to_v2 : t -> V2.t
     val of_v2 : V2.t -> t

@@ -22,6 +22,11 @@ open! Import
 
    - If a log /just/ removed the output from its list of outputs, the [on_error] handler
      will remain registered until the old output is flushed (+ maybe 1 async cycle).
+
+   - Likewise, a log that is being closed keeps its [on_error] handlers registered until
+     its final flush completes, so errors during that flush are still reported. After
+     that, [close] cancels the watches so that a shared, long-lived output (e.g.
+     [Output.stderr]) doesn't retain the handlers of every log that ever used it.
 *)
 module State = struct
   type t =
@@ -114,6 +119,15 @@ let flushed t =
     let flush = State.flushed t.state in
     t.last_update <- `Flush flush;
     flush
+;;
+
+let flush_and_stop_watching t =
+  (* The watches of previous states are cancelled by [State.create] once those states are
+     flushed, which [flushed] waits for. Only the current state needs handling here. *)
+  let state = t.state in
+  let flushed = flushed t in
+  upon flushed (fun () -> Ivar.fill_if_empty state.stop_watching_for_background_errors ());
+  flushed
 ;;
 
 let update_default_outputs t outputs =
