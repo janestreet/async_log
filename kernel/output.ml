@@ -88,7 +88,7 @@ let stderr_sync =
        (* Set all the tests to run in the NYC time zone to keep this deterministic in
           tests, and preserve compatibility with [Time_ns_unix].
        *)
-       if am_running_test then Timezone.find_exn "nyc" else force Timezone.local
+       if am_running_test then Timezone.find_exn "America/New_York" else force Timezone.local
      in
      create_unbuffered ~flush:return (fun msg ->
        Message.to_write_only_text (Message_event.to_serialized_message_lossy msg) zone
@@ -120,7 +120,7 @@ module For_testing = struct
     =
     create_unbuffered ~flush:return (fun message_event ->
       let message = Message_event.to_serialized_message_lossy message_event in
-      let zone = Timezone.find_exn "nyc" in
+      let zone = Timezone.find_exn "America/New_York" in
       let string_message =
         Message.For_testing.to_string message zone ~time ~tags ~level
       in
