@@ -89,7 +89,7 @@ module type S = sig
     -> 'a
 
   (** Sexp logging for messages at each log level or raw (no level) messages. Raw messages
-      still include a timestamp *)
+      still include a timestamp. *)
 
   val raw_s : ?time:Time_float.t -> ?tags:(string * string) list -> Sexp.t -> unit
   val info_s : ?time:Time_float.t -> ?tags:(string * string) list -> Sexp.t -> unit
@@ -137,7 +137,7 @@ module type S = sig
   (** [surround t message f] logs [message] and a UUID once before calling [f] and again
       after [f] returns or raises. If [f] raises, the second message will include the
       exception, and [surround] itself will re-raise the exception tagged with [message].
-      [on_subsequent_errors] is passed to the internal monitor as [rest] argument. As
+      [on_subsequent_errors] is passed to the internal monitor as the [rest] argument. As
       usual, the logging happens only if [level] exceeds the minimum level of [t]. *)
   val surround_s
     :  on_subsequent_errors:[ `Call of exn -> unit | `Log | `Raise ]
